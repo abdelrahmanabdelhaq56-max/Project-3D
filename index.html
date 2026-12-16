@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>محاكاة جراج السيارات 3D</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- لوحة التحكم -->
+    <aside id="panel">
+      <header class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/>
+            <path d="M3.5 11h17a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1z"/>
+            <circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>
+          </svg>
+        </div>
+        <div class="brand-text"><h1>جراج السيارات <span>3D</span></h1><p>محاكاة تفاعلية بـ WebGL &amp; GLSL</p></div>
+      </header>
+
+      <!-- الإحصائيات -->
+      <section class="card stats-card">
+        <div class="kpis">
+          <div class="kpi kpi-free"><b id="kpi-free">0</b><span>متاح</span></div>
+          <div class="kpi kpi-res"><b id="kpi-res">0</b><span>محجوز</span></div>
+          <div class="kpi kpi-occ"><b id="kpi-occ">0</b><span>مشغول</span></div>
+          <div class="kpi kpi-in"><b id="kpi-in">0</b><span>بالداخل</span></div>
+        </div>
+        <div class="meter-row"><span>نسبة الإشغال</span><b id="occ-pct">0%</b></div>
+        <div class="meter"><div class="meter-fill" id="occ-bar"></div></div>
+        <div class="chips">
+          <span class="chip">في الطابور <b id="ch-queue">0</b></span>
+          <span class="chip">دخلوا <b id="ch-in">0</b></span>
+          <span class="chip">خرجوا <b id="ch-out">0</b></span>
+        </div>
+      </section>
+
+      <!-- خريطة الأماكن -->
+      <section class="card">
+        <div class="card-head">
+          <h2>أماكن الركن</h2>
+          <div class="legend"><span><i class="dot free"></i>متاح</span><span><i class="dot res"></i>محجوز</span><span><i class="dot occ"></i>مشغول</span></div>
+        </div>
+        <div class="slots-map">
+          <div class="slot-row" id="row-a"></div>
+          <div class="aisle-strip"><span>الممر</span></div>
+          <div class="slot-row" id="row-b"></div>
+        </div>
+        <p class="hint-inline">اضغط على أي مكان في الخريطة أو في المشهد لإضافة سيارة أو إخراجها.</p>
+      </section>
+
+      <!-- البوابات -->
+      <section class="card">
+        <div class="card-head"><h2>البوابات</h2></div>
+        <div class="gate" id="gate-entry">
+          <div class="gate-top"><span class="gate-name"><i class="gate-ico in"></i>بوابة الدخول</span><span class="gate-status closed" id="st-entry">مغلقة</span></div>
+          <div class="gate-bar"><div class="gate-fill" id="gf-entry"></div></div>
+          <div class="seg" data-gate="entry"><button type="button" data-mode="auto" class="on">تلقائي</button><button type="button" data-mode="open">فتح</button><button type="button" data-mode="closed">قفل</button></div>
+        </div>
+        <div class="gate" id="gate-exit">
+          <div class="gate-top"><span class="gate-name"><i class="gate-ico out"></i>بوابة الخروج</span><span class="gate-status closed" id="st-exit">مغلقة</span></div>
+          <div class="gate-bar"><div class="gate-fill" id="gf-exit"></div></div>
+          <div class="seg" data-gate="exit"><button type="button" data-mode="auto" class="on">تلقائي</button><button type="button" data-mode="open">فتح</button><button type="button" data-mode="closed">قفل</button></div>
+        </div>
+      </section>
+
+      <!-- التحكم -->
+      <section class="card">
+        <div class="card-head"><h2>التحكم</h2></div>
+        <div class="actions">
+          <button type="button" id="btn-add" class="btn primary">＋ إضافة سيارة</button>
+          <button type="button" id="btn-exit-one" class="btn">إخراج سيارة</button>
+          <button type="button" id="btn-exit-all" class="btn">إخراج الكل</button>
+          <button type="button" id="btn-reset" class="btn danger">إعادة تشغيل</button>
+        </div>
+        <label class="switch-row"><span>حركة تلقائية (وصول ومغادرة)</span><input type="checkbox" id="auto-traffic"><i class="switch"></i></label>
+      </section>
+
+      <!-- الكاميرا -->
+      <section class="card">
+        <div class="card-head"><h2>زوايا الكاميرا</h2></div>
+        <div class="cam-btns" id="cam-btns"><button type="button" data-cam="overview" class="on">عامة</button><button type="button" data-cam="inside">داخل الجراج</button><button type="button" data-cam="entry">المدخل</button><button type="button" data-cam="exit">المخرج</button><button type="button" data-cam="top">من فوق</button></div>
+      </section>
+
+    </aside>
+
+    <!-- مسرح العرض -->
+    <main id="stage">
+      <canvas id="gl"></canvas>
+      <div id="hud-top">
+        <span class="hud-pill"><i class="dot free"></i>متاح <b id="hud-free">0</b></span>
+        <span class="hud-pill"><i class="dot occ"></i>مشغول <b id="hud-occ">0</b></span>
+        <span class="hud-pill"><i class="dot res"></i>محجوز <b id="hud-res">0</b></span>
+      </div>
+      <div id="hint">اسحب بالماوس للتدوير • عجلة الماوس للتقريب • كليك يمين للتحريك</div>
+      <div id="tooltip"></div>
+      <div id="toast"></div>
+      <div id="fatal" hidden></div>
+    </main>
+  </div>
+
+  <!-- 5 ملفات: الأساس + المشهد والرسم + مسار/سيارات + محاكاة + واجهة/تشغيل -->
+  <script src="js/core.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
