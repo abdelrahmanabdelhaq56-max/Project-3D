@@ -113,7 +113,7 @@ class Sim {
         if (c.x < CONFIG.ENTRY_CLEAR_X) needEntry = true;
         if (c.x > -17.8 && c.x < -12.2) zoneEntry = true;
       } else if (c.state === 'EXITING') {
-        if (c.x > 6.0) needExit = true;
+        if (c.x > 6.0 && c.phase === 'FORWARD') needExit = true;
         if (c.x > 12.2 && c.x < 17.9) zoneExit = true;
       }
     }
