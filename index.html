@@ -29,8 +29,6 @@
           <div class="kpi kpi-occ"><b id="kpi-occ">0</b><span>مشغول</span></div>
           <div class="kpi kpi-in"><b id="kpi-in">0</b><span>بالداخل</span></div>
         </div>
-        <div class="meter-row"><span>نسبة الإشغال</span><b id="occ-pct">0%</b></div>
-        <div class="meter"><div class="meter-fill" id="occ-bar"></div></div>
         <div class="chips">
           <span class="chip">في الطابور <b id="ch-queue">0</b></span>
           <span class="chip">دخلوا <b id="ch-in">0</b></span>
@@ -58,12 +56,10 @@
         <div class="gate" id="gate-entry">
           <div class="gate-top"><span class="gate-name"><i class="gate-ico in"></i>بوابة الدخول</span><span class="gate-status closed" id="st-entry">مغلقة</span></div>
           <div class="gate-bar"><div class="gate-fill" id="gf-entry"></div></div>
-          <div class="seg" data-gate="entry"><button type="button" data-mode="auto" class="on">تلقائي</button><button type="button" data-mode="open">فتح</button><button type="button" data-mode="closed">قفل</button></div>
         </div>
         <div class="gate" id="gate-exit">
           <div class="gate-top"><span class="gate-name"><i class="gate-ico out"></i>بوابة الخروج</span><span class="gate-status closed" id="st-exit">مغلقة</span></div>
           <div class="gate-bar"><div class="gate-fill" id="gf-exit"></div></div>
-          <div class="seg" data-gate="exit"><button type="button" data-mode="auto" class="on">تلقائي</button><button type="button" data-mode="open">فتح</button><button type="button" data-mode="closed">قفل</button></div>
         </div>
       </section>
 
@@ -71,18 +67,15 @@
       <section class="card">
         <div class="card-head"><h2>التحكم</h2></div>
         <div class="actions">
-          <button type="button" id="btn-add" class="btn primary">＋ إضافة سيارة</button>
-          <button type="button" id="btn-exit-one" class="btn">إخراج سيارة</button>
+          <button type="button" id="btn-add-all" class="btn primary">＋ إدخال الكل</button>
           <button type="button" id="btn-exit-all" class="btn">إخراج الكل</button>
-          <button type="button" id="btn-reset" class="btn danger">إعادة تشغيل</button>
         </div>
-        <label class="switch-row"><span>حركة تلقائية (وصول ومغادرة)</span><input type="checkbox" id="auto-traffic"><i class="switch"></i></label>
       </section>
 
       <!-- الكاميرا -->
       <section class="card">
         <div class="card-head"><h2>زوايا الكاميرا</h2></div>
-        <div class="cam-btns" id="cam-btns"><button type="button" data-cam="overview" class="on">عامة</button><button type="button" data-cam="inside">داخل الجراج</button><button type="button" data-cam="entry">المدخل</button><button type="button" data-cam="exit">المخرج</button><button type="button" data-cam="top">من فوق</button></div>
+        <div class="cam-btns" id="cam-btns"><button type="button" data-cam="overview" class="on">عامة</button><button type="button" data-cam="inside">داخل الجراج</button><button type="button" data-cam="top">من فوق</button></div>
       </section>
 
     </aside>

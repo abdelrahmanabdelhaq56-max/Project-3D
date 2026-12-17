@@ -12,11 +12,11 @@ class Sim {
     this.aisleHolder = null;
     this.lastGrant = 'enter';
     this.gates = {
-      entry: { key: 'entry', name: 'بوابة الدخول', openness: 0, target: 0, mode: 'auto', passable: false, needed: false, inZone: false },
-      exit:  { key: 'exit',  name: 'بوابة الخروج', openness: 0, target: 0, mode: 'auto', passable: false, needed: false, inZone: false },
+      entry: { key: 'entry', name: 'بوابة الدخول', openness: 0, target: 0, passable: false, needed: false, inZone: false },
+      exit:  { key: 'exit',  name: 'بوابة الخروج', openness: 0, target: 0, passable: false, needed: false, inZone: false },
     };
     this.time = 0; this.entered = 0; this.exited = 0;
-    this.autoTraffic = false; this.autoTimer = 3.0; this._lastColor = null;
+    this._lastColor = null;
     this.reset(false);
   }
   emit(kind, msg) { if (this.onEvent) this.onEvent(kind, msg); }
@@ -36,11 +36,10 @@ class Sim {
     this.aisleHolder = null; this.lastGrant = 'enter';
     for (const k of ['entry', 'exit']) {
       const g = this.gates[k];
-      g.openness = g.target = 0; g.mode = 'auto';
+      g.openness = g.target = 0;
       g.passable = g.needed = g.inZone = false;
     }
     this.time = this.entered = this.exited = 0;
-    this.autoTimer = 3.0;
     if (seed) this.seedDemo(seed === true ? 4 : seed);
     this.emit('info', 'تمت إعادة تشغيل المحاكاة');
   }
@@ -85,17 +84,6 @@ class Sim {
     this.emit('info', 'سيارة #' + car.id + ' طلبت الخروج من ' + car.slotId);
     return true;
   }
-  removeRandomCar() {
-    const parked = this.cars.filter((c) => c.state === 'PARKED');
-    if (!parked.length) {
-      this.emit('toast', this.cars.some((c) => c.state === 'WAIT_EXIT')
-        ? 'فيه سيارات بالفعل في انتظار الخروج' : 'مفيش سيارات مركونة عشان تخرج');
-      return null;
-    }
-    const car = parked[Math.floor(Math.random() * parked.length)];
-    this.requestExit(car);
-    return car;
-  }
   exitAll() {
     const parked = this.cars.filter((c) => c.state === 'PARKED');
     if (!parked.length) {
@@ -106,22 +94,10 @@ class Sim {
     parked.forEach((c) => this.requestExit(c));
     return parked.length;
   }
-  setGateMode(which, mode) {
-    const g = this.gates[which];
-    if (!g || g.mode === mode) return;
-    g.mode = mode;
-    const label = mode === 'auto' ? 'تلقائي' : mode === 'open' ? 'فتح يدوي' : 'قفل يدوي';
-    this.emit('gate', g.name + ': ' + label);
-  }
   gateStatus(g) {
     if (g.openness > 0.97) return 'open';
     if (g.openness < 0.03) return 'closed';
     return g.target > g.openness ? 'opening' : 'closing';
-  }
-  _gateTarget(g, needed, inZone) {
-    if (g.mode === 'open') return 1;
-    if (g.mode === 'closed') return inZone ? 1 : 0;   // القفل اليدوي يفتح للسيارة الموجودة داخل المنطقة
-    return (needed || inZone) ? 1 : 0;
   }
   update(dt) {
     dt = Math.min(dt, 0.05);
@@ -135,16 +111,16 @@ class Sim {
     for (const c of this.cars) {
       if (c.state === 'ENTERING') {
         if (c.x < CONFIG.ENTRY_CLEAR_X) needEntry = true;
-        if (c.x > -20.8 && c.x < -15.2) zoneEntry = true;
+        if (c.x > -17.8 && c.x < -12.2) zoneEntry = true;
       } else if (c.state === 'EXITING') {
-        if (c.x > 9.0) needExit = true;
-        if (c.x > 15.2 && c.x < 20.9) zoneExit = true;
+        if (c.x > 6.0) needExit = true;
+        if (c.x > 12.2 && c.x < 17.9) zoneExit = true;
       }
     }
     entry.needed = needEntry; entry.inZone = zoneEntry;
     exit.needed = needExit; exit.inZone = zoneExit;
-    entry.target = this._gateTarget(entry, needEntry, zoneEntry);
-    exit.target = this._gateTarget(exit, needExit, zoneExit);
+    entry.target = (needEntry || zoneEntry) ? 1 : 0;
+    exit.target = (needExit || zoneExit) ? 1 : 0;
     for (const g of [entry, exit]) {
       g.openness = g.openness < g.target ? Math.min(g.target, g.openness + 1.45 * dt)
                                          : Math.max(g.target, g.openness - 1.45 * dt);
@@ -172,19 +148,6 @@ class Sim {
       if (this.aisleHolder === c.id && c.state === 'EXITING' && c.x > CONFIG.EXIT_CLEAR_X) this.aisleHolder = null;
     }
     if (this.cars.some((c) => c.state === 'GONE')) this.cars = this.cars.filter((c) => c.state !== 'GONE');
-
-    // حركة تلقائية: وصول ومغادرة حسب توفر الأماكن
-    if (this.autoTraffic) {
-      this.autoTimer -= dt;
-      if (this.autoTimer <= 0) {
-        const free = this.freeSlots();
-        const parked = this.cars.filter((c) => c.state === 'PARKED' && c.parkedTime > 5);
-        const canAdd = free.length > 0 && this.queue.length < CONFIG.QUEUE_MAX;
-        if (canAdd && (Math.random() < 0.62 || parked.length === 0)) this.addCar();
-        else if (parked.length) this.requestExit(parked[Math.floor(Math.random() * parked.length)]);
-        this.autoTimer = 2.4 + Math.random() * 2.6;
-      }
-    }
   }
 
   /* منح الممر لسيارة واحدة: تبادل أدوار بين الدخول والخروج */

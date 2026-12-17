@@ -103,7 +103,7 @@ const GEO = (function () {
     return dst;
   }
 
-  /* أجزاء السيارة: هيكل + زجاج + إطارات + جنوط + مصابيح */
+  /* أجزاء السيارة: هيكل + زجاج + إطارات + جنوط */
   function carMeshes() {
     const lower = [
       [-1.95, 0.30], [1.95, 0.30], [2.18, 0.44], [2.20, 0.72], [2.08, 0.88], [1.72, 0.96],
@@ -114,17 +114,13 @@ const GEO = (function () {
     const body = extrude(lower, 0.95);
     append(body, extrude(roofP, 0.84), null);
     const glass = extrude(glassP, 0.80);
-    const tire = empty(), rim = empty(), head = empty(), tail = empty();
+    const tire = empty(), rim = empty();
     for (const [wx, wz] of [[1.38, -0.82], [1.38, 0.82], [-1.38, -0.82], [-1.38, 0.82]]) {
       const t = M.mulAll(M.translation(wx, 0.36, wz), M.rotationX(Math.PI / 2));
       append(tire, cylinderY(0.36, 0.30, 20), t);
       append(rim, cylinderY(0.215, 0.335, 14), t);
     }
-    for (const z of [-0.60, 0.60]) {
-      append(head, box(0.12, 0.15, 0.34), M.translation(2.16, 0.82, z));
-      append(tail, box(0.10, 0.13, 0.42), M.translation(-2.21, 0.85, z * 0.97));
-    }
-    return { body, glass, tire, rim, head, tail };
+    return { body, glass, tire, rim };
   }
   return { empty, box, cylinderY, extrude, append, carMeshes };
 })();
@@ -145,14 +141,10 @@ const FLOOR = (function () {
       ctx.lineTo(-U(1.5), U(0.17)); ctx.closePath(); ctx.fill(); ctx.restore();
     };
 
-    /* الأسفلت + حبيبات خفيفة + الرصيف + طريقا الدخول والخروج */
+    /* الأسفلت + الرصيف + طريقا الدخول والخروج */
     rect(-W / 2, -H / 2, W, H, '#23262c');
-    for (let i = 0; i < 3500; i++) {
-      ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.10)';
-      ctx.fillRect(Math.random() * TW, Math.random() * TH, 1.6, 1.6);
-    }
     rect(-21.8, -14.8, 43.6, 29.6, '#2b2f37');
-    for (const [x0, x1] of [[-50, -18.4], [18.4, 50]]) {
+    for (const [x0, x1] of [[-50, -15.4], [15.4, 50]]) {
       rect(x0, -3.5, x1 - x0, 7.0, '#1e2127');
       rect(x0, -3.15, x1 - x0, 0.1, 'rgba(222,178,50,0.5)');
       rect(x0, 3.05, x1 - x0, 0.1, 'rgba(222,178,50,0.5)');
@@ -160,32 +152,16 @@ const FLOOR = (function () {
     }
 
     /* أرضية الجراج الداخلية + إضاءة مركزية */
-    rect(-18, -11, 36, 22, '#3a3f49');
+    rect(-15, -11, 30, 22, '#3a3f49');
     const gg = ctx.createRadialGradient(X(0), Z(0), U(2), X(0), Z(0), U(24));
     gg.addColorStop(0, 'rgba(255,255,255,0.07)'); gg.addColorStop(1, 'rgba(0,0,0,0.10)');
-    ctx.fillStyle = gg; ctx.fillRect(X(-18), Z(-11), U(36), U(22));
+    ctx.fillStyle = gg; ctx.fillRect(X(-15), Z(-11), U(30), U(22));
 
     /* الممر + حدود صفراء + أسهم الاتجاه */
-    rect(-17.6, -4.2, 35.2, 8.4, 'rgba(14,17,22,0.16)');
-    rect(-17.6, -4.12, 35.2, 0.14, 'rgba(226,180,48,0.55)');
-    rect(-17.6, 3.98, 35.2, 0.14, 'rgba(226,180,48,0.55)');
-    for (const x of [-11, 0, 11]) arrow(x, 0, 'rgba(255,255,255,0.30)');
-
-    /* أرقام الأماكن */
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = 'bold ' + Math.round(U(1.15)) + 'px "Segoe UI", Arial, sans-serif';
-    for (const s of SLOTS) {
-      ctx.fillStyle = 'rgba(255,255,255,0.30)'; ctx.fillText(s.id, X(s.x), Z(s.z));
-      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillText(s.id, X(s.x) + 1.5, Z(s.z) + 1.5);
-    }
-
-    /* خطوط التوقف + مناطق تحذير عند البوابتين */
-    rect(-21.88, -2.35, 0.36, 4.7, 'rgba(255,255,255,0.75)');
-    rect(14.32, -2.35, 0.36, 4.7, 'rgba(255,255,255,0.75)');
-    for (const x of [-18, 18]) {
-      rect(x - 0.42, -2.3, 0.84, 4.6, '#171a1f');
-      for (let z = -2.05; z < 2.3; z += 0.75) rect(x - 0.42, z, 0.84, 0.34, 'rgba(228,182,48,0.85)');
-    }
+    rect(-14.6, -4.2, 29.2, 8.4, 'rgba(14,17,22,0.16)');
+    rect(-14.6, -4.12, 29.2, 0.14, 'rgba(226,180,48,0.55)');
+    rect(-14.6, 3.98, 29.2, 0.14, 'rgba(226,180,48,0.55)');
+    for (const x of [-9, 0, 9]) arrow(x, 0, 'rgba(255,255,255,0.30)');
     return c;
   }
   return { draw };
@@ -195,13 +171,9 @@ const FLOOR = (function () {
 const SCENE = (function () {
   const MAT = {
     wall:   { color: [0.355, 0.375, 0.425], spec: [0.05, 0.05, 0.06], shine: 14, specStr: 0.10, rim: 0.10 },
-    band:   { color: [0.185, 0.205, 0.255], spec: [0.06, 0.06, 0.07], shine: 20, specStr: 0.16, rim: 0.12 },
-    trim:   { color: [0.145, 0.155, 0.185], spec: [0.10, 0.10, 0.11], shine: 30, specStr: 0.25, rim: 0.15 },
-    pillar: { color: [0.42, 0.44, 0.48], spec: [0.04, 0.04, 0.05], shine: 10, specStr: 0.08, rim: 0.08 },
     steel:  { color: [0.225, 0.24, 0.285], spec: [0.5, 0.5, 0.55], shine: 70, specStr: 0.45, rim: 0.3 },
     yellow: { color: [0.80, 0.60, 0.10], spec: [0.25, 0.2, 0.1], shine: 34, specStr: 0.3, rim: 0.2 },
     dark:   { color: [0.09, 0.10, 0.12], spec: [0.15, 0.15, 0.16], shine: 40, specStr: 0.2, rim: 0.1 },
-    curb:   { color: [0.58, 0.49, 0.19], spec: [0.05, 0.05, 0.04], shine: 16, specStr: 0.1, rim: 0.05 },
     panel:  { color: [0.03, 0.03, 0.03], emissive: [2.6, 2.05, 1.35], spec: [0, 0, 0], shine: 1, specStr: 0, rim: 0 },
   };
   function build(gl) {
@@ -226,28 +198,12 @@ const SCENE = (function () {
     const GHW = CONFIG.GATE_HALF_W, GH = CONFIG.GATE_H, len = HZ - GHW;
     addBox(0, WH / 2, -HZ - 0.2, 2 * HX + 0.8, WH, 0.4, MAT.wall);
     addBox(0, WH / 2, HZ + 0.2, 2 * HX + 0.8, WH, 0.4, MAT.wall);
-    // شرائط سفلية وعلوية
-    addBox(0, 0.45, -HZ - 0.22, 2 * HX + 0.9, 0.9, 0.46, MAT.band);
-    addBox(0, 0.45, HZ + 0.22, 2 * HX + 0.9, 0.9, 0.46, MAT.band);
-    addBox(0, WH - 0.09, -HZ - 0.22, 2 * HX + 0.95, 0.18, 0.55, MAT.trim);
-    addBox(0, WH - 0.09, HZ + 0.22, 2 * HX + 0.95, 0.18, 0.55, MAT.trim);
     for (const sx of [-1, 1]) {
       const wx = sx * (HX + 0.2);
       addBox(wx, WH / 2, -(GHW + len / 2), 0.4, WH, len, MAT.wall);
       addBox(wx, WH / 2, GHW + len / 2, 0.4, WH, len, MAT.wall);
       addBox(wx, (GH + WH) / 2, 0, 0.4, WH - GH, 2 * GHW, MAT.wall);
-      for (const sz of [-1, 1]) {
-        addBox(wx, 0.45, sz * (GHW + len / 2), 0.46, 0.9, len, MAT.band);
-        addBox(wx, WH - 0.09, sz * (GHW + len / 2), 0.55, 0.18, len, MAT.trim);
-        addBox(wx, 2.55, sz * (HZ + 0.2), 0.95, 5.1, 0.95, MAT.pillar);   // أعمدة الأركان
-      }
-      addBox(wx, WH - 0.09, 0, 0.55, 0.18, 2 * GHW, MAT.trim);
     }
-
-    /* كمرات معدنية أعلى المبنى (عمود لكل مكان) + أرصفة صفراء */
-    CONFIG.ROW_XS.forEach((x) => addBox(x, WH + 0.18, 0, 0.26, 0.24, 2 * HZ + 0.4, MAT.steel));
-    addBox(0, 0.08, -10.35, 2 * HX - 0.8, 0.16, 0.36, MAT.curb);
-    addBox(0, 0.08, 10.35, 2 * HX - 0.8, 0.16, 0.36, MAT.curb);
 
     /* الكشافات: 4 على امتداد الممر */
     const lamps = [];
@@ -255,13 +211,10 @@ const SCENE = (function () {
       addCyl(x, 4.50, 0, 0.05, 0.34, MAT.steel);
       addBox(x, 4.30, 0, 0.86, 0.13, 0.32, MAT.dark);
       addBox(x, 4.225, 0, 0.78, 0.035, 0.25, MAT.panel);
-      lamps.push({
-        pos: [x, 4.16, 0], color: [2.7, 2.27, 1.67],
-        glowColor: [1.0, 0.80, 0.52], glowSize: 1.95, glowIntensity: 0.62,
-      });
+      lamps.push({ pos: [x, 4.16, 0], color: [2.7, 2.27, 1.67] });
     }
 
-    /* البوابات: إطار أصفر + كابينة + ذراع حاجز (6 شرائح) + مؤشران */
+    /* البوابات: إطار أصفر + كابينة + ذراع حاجز (6 شرائح) */
     const gates = {};
     for (const sx of [-1, 1]) {
       const key = sx < 0 ? 'entry' : 'exit', gx = sx * HX, pz = -2.85;
@@ -274,7 +227,6 @@ const SCENE = (function () {
       gates[key] = {
         key, x: gx, pivotZ: pz, pivotY: 1.0,
         segments: 6, segLen: 5.2 / 6, segW: 0.13, segH: 0.13,
-        indicators: [-1.6, 1.6].map((z) => ({ pos: [gx - sx * 0.18, GH + 0.16, z], size: 0.17 })),
       };
     }
 
@@ -340,8 +292,6 @@ class OrbitCamera {
     const p = {
       overview: { yaw: 0.24, pitch: 0.78, dist: 50, target: [0, 0.8, 0] },
       top:      { yaw: 0.0,  pitch: 1.43, dist: 49, target: [0, 0.5, 0] },
-      entry:    { yaw: -1.05, pitch: 0.36, dist: 25, target: [-16, 1.2, 0] },
-      exit:     { yaw: 1.05,  pitch: 0.36, dist: 25, target: [16, 1.2, 0] },
       inside:   { yaw: 1.85,  pitch: 0.14, dist: 16, target: [-1, 0.9, 4.5] },
     }[name];
     if (!p) return;
@@ -375,26 +325,9 @@ class Renderer {
       lit:   GLU.createProgram(gl, SHADERS.litVS, SHADERS.litFS, 'lit'),
       floor: GLU.createProgram(gl, SHADERS.floorVS, SHADERS.floorFS, 'floor'),
       slot:  GLU.createProgram(gl, SHADERS.slotVS, SHADERS.slotFS, 'slot'),
-      glow:  GLU.createProgram(gl, SHADERS.glowVS, SHADERS.glowFS, 'glow'),
     };
     this.scene = SCENE.build(gl);
     this.floorTex = GLU.createTextureFromCanvas(gl, this.scene.floorCanvas, this.isGL2);
-    if (this.isGL2) {
-      const ext = gl.getExtension('EXT_texture_filter_anisotropic');
-      if (ext) {
-        gl.bindTexture(gl.TEXTURE_2D, this.floorTex);
-        gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT,
-          Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-      }
-    }
-
-    // مستطيل الهالة (Billboard)
-    this.glowBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
-    this.glowIdx = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.glowIdx);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW);
 
     // بيئة الإضاءة
     this.env = {
@@ -404,7 +337,7 @@ class Renderer {
     };
 
     // بيانات الكشافات والإطارات
-    const NL = CONFIG.MAX_LIGHTS, NC = CONFIG.MAX_CARS_SHADOW;
+    const NL = CONFIG.MAX_LIGHTS;
     this.lightPos = new Float32Array(NL * 3);
     this.lightColor = new Float32Array(NL * 3);
     this.scene.lamps.forEach((l, i) => {
@@ -412,8 +345,6 @@ class Renderer {
       this.lightPos.set(l.pos, i * 3);
       this.lightColor.set(l.color, i * 3);
     });
-    this.carA = new Float32Array(NC * 4);
-    this.carB = new Float32Array(NC * 4);
 
     // مواد السيارات وذراع البوابة
     const zero = [0, 0, 0];
@@ -422,9 +353,6 @@ class Renderer {
       glass: { color: [0.045, 0.06, 0.08], spec: [0.85, 0.9, 1.0], shine: 150, specStr: 1.45, rim: 0.65, emissive: zero },
       tire:  { color: [0.035, 0.035, 0.04], spec: [0.08, 0.08, 0.09], shine: 10, specStr: 0.12, rim: 0.06, emissive: zero },
       rim:   { color: [0.60, 0.62, 0.66], spec: [0.9, 0.92, 0.96], shine: 80, specStr: 0.95, rim: 0.35, emissive: zero },
-      head:  { color: [0.2, 0.19, 0.16], spec: zero, shine: 4, specStr: 0, rim: 0, emissive: [1.7, 1.6, 1.35] },
-      tail:  { color: [0.2, 0.02, 0.02], spec: zero, shine: 4, specStr: 0, rim: 0, emissive: [1.25, 0.10, 0.06] },
-      tailBrake: { color: [0.2, 0.02, 0.02], spec: zero, shine: 4, specStr: 0, rim: 0, emissive: [2.6, 0.22, 0.12] },
     };
     this.armMats = {
       red:   { color: [0.62, 0.08, 0.07], spec: [0.3, 0.1, 0.1], shine: 46, specStr: 0.3, rim: 0.2, emissive: zero },
@@ -463,23 +391,17 @@ class Renderer {
     gl.disable(gl.BLEND);
     gl.depthMask(true);
     gl.enable(gl.DEPTH_TEST);
-    this._gatherGlows(sim, time);
 
-    /* 1) الأرضية الخارجية ثم أرضية الجراج (مع ظلال السيارات) */
+    /* 1) الأرضية الخارجية ثم أرضية الجراج */
     const fp = this.progs.floor;
     gl.useProgram(fp.prog);
     this._setEnv(fp, cam);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.floorTex);
     gl.uniform1i(fp.u.uTex, 0);
-    const nCars = this._fillCarShadows(sim);
-    gl.uniform4fv(fp.u.uCarA, this.carA);
-    gl.uniform4fv(fp.u.uCarB, this.carB);
-    gl.uniform1i(fp.u.uCarCount, 0);
     gl.uniform1f(fp.u.uUseTex, 0);
     gl.uniform3f(fp.u.uTint, 1, 1, 1);
     GLU.drawMesh(gl, this.scene.groundQuad, true);
-    gl.uniform1i(fp.u.uCarCount, nCars);
     gl.uniform1f(fp.u.uUseTex, 1);
     GLU.drawMesh(gl, this.scene.floorQuad, true);
 
@@ -487,22 +409,7 @@ class Renderer {
     this._drawSlotOverlays(sim, time, cam);
 
     /* 3) المجسمات */
-    this._drawLitScene(sim, time, cam);
-
-    /* 4) الهالات المضيئة (جمع إضافي) */
-    this._drawGlows(cam);
-  }
-  _fillCarShadows(sim) {
-    const A = this.carA, B = this.carB, max = CONFIG.MAX_CARS_SHADOW;
-    let n = 0;
-    for (const c of sim.cars) {
-      if (n >= max) break;
-      const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-      A.set([c.x, c.z, CONFIG.CAR_HALF_W + 0.32, CONFIG.CAR_HALF_L + 0.30], n * 4);
-      B.set([cs, sn, 1.0, 0], n * 4);
-      n++;
-    }
-    return n;
+    this._drawLitScene(sim, cam);
   }
   _drawSlotOverlays(sim, time, cam) {
     const gl = this.gl, p = this.progs.slot, u = p.u;
@@ -543,15 +450,15 @@ class Renderer {
     gl.uniform1f(u.uRim, mat.rim);
     GLU.drawMesh(gl, mesh, false);
   }
-  _drawLitScene(sim, time, cam) {
-    const gl = this.gl, sc = this.scene, tmp = { color: [0.06, 0.06, 0.06], spec: [0, 0, 0], shine: 4, specStr: 0, rim: 0, emissive: [0, 0, 0] };
+  _drawLitScene(sim, cam) {
+    const gl = this.gl, sc = this.scene;
     gl.useProgram(this.progs.lit.prog);
     this._setEnv(this.progs.lit, cam);
 
     // العناصر الثابتة
     for (const it of sc.items) this._drawLit(it.mesh, it.model, it);
 
-    // ذراع الحاجز لكل بوابة + المؤشرات
+    // ذراع الحاجز لكل بوابة
     for (const key of ['entry', 'exit']) {
       const gd = sc.gates[key], gs = sim.gates[key];
       const base = M.mul(M.translation(gd.x, gd.pivotY, gd.pivotZ), M.rotationX(-gs.openness * 78 * Math.PI / 180));
@@ -560,12 +467,6 @@ class Renderer {
         const model = M.mulAll(base, M.translation(0, 0, zc), M.scaling(gd.segW, gd.segH, gd.segLen));
         this._drawLit(sc.meshes.box, model, i % 2 === 0 ? this.armMats.red : this.armMats.white);
       }
-      const ind = this._indicatorColor(gs, time);
-      tmp.emissive = [ind[0] * 2.4, ind[1] * 2.4, ind[2] * 2.4];
-      for (const m of gd.indicators) {
-        const model = M.mul(M.translation(m.pos[0], m.pos[1], m.pos[2]), M.scaling(m.size, m.size, m.size * 2.2));
-        this._drawLit(sc.meshes.box, model, tmp);
-      }
     }
 
     // السيارات
@@ -573,68 +474,7 @@ class Renderer {
     for (const car of sim.cars) {
       const model = M.mul(M.translation(car.x, 0, car.z), M.rotationY(car.yaw));
       this._drawLit(parts.body, model, cm.body, car.color);
-      for (const k of ['glass', 'tire', 'rim', 'head']) this._drawLit(parts[k], model, cm[k]);
-      this._drawLit(parts.tail, model, car.braking ? cm.tailBrake : cm.tail);
+      for (const k of ['glass', 'tire', 'rim']) this._drawLit(parts[k], model, cm[k]);
     }
-  }
-  _indicatorColor(gs, time) {
-    const st = Sim.prototype.gateStatus(gs);
-    if (st === 'open') return [0.14, 1.0, 0.32];
-    if (st === 'closed') return [1.0, 0.10, 0.06];
-    const k = 0.45 + 0.55 * Math.abs(Math.sin(time * 9));   // وميض كهرماني أثناء الحركة
-    return [k, 0.62 * k, 0.08 * k];
-  }
-  _gatherGlows(sim, time) {
-    const list = [];
-    for (const l of this.scene.lamps) {
-      list.push({ pos: l.pos, color: l.glowColor, size: l.glowSize, intensity: l.glowIntensity });
-    }
-    // مؤشرات البوابات
-    for (const key of ['entry', 'exit']) {
-      const gd = this.scene.gates[key], c = this._indicatorColor(sim.gates[key], time);
-      for (const m of gd.indicators) list.push({ pos: m.pos, color: c, size: 0.62, intensity: 0.85 });
-    }
-    // أنوار السيارات المتحركة
-    for (const car of sim.cars) {
-      if (car.state === 'PARKED' || car.state === 'WAIT_EXIT') continue;
-      const cs = Math.cos(car.yaw), sn = Math.sin(car.yaw);
-      const put = (lx, ly, lz, color, size, intensity) => list.push({
-        pos: [car.x + lx * cs + lz * sn, ly, car.z - lx * sn + lz * cs], color, size, intensity,
-      });
-      const hi = car.state === 'QUEUED' ? 0.22 : 0.34;
-      put(2.28, 0.82, -0.60, [1.0, 0.93, 0.78], 0.62, hi);
-      put(2.28, 0.82, 0.60, [1.0, 0.93, 0.78], 0.62, hi);
-      if (car.braking) {
-        put(-2.30, 0.85, -0.58, [1.0, 0.16, 0.08], 0.62, 0.55);
-        put(-2.30, 0.85, 0.58, [1.0, 0.16, 0.08], 0.62, 0.55);
-      }
-    }
-    this._glows = list;
-  }
-  _drawGlows(cam) {
-    const gl = this.gl, p = this.progs.glow, u = p.u, list = this._glows || [];
-    if (!list.length) return;
-    gl.useProgram(p.prog);
-    gl.uniformMatrix4fv(u.uProj, false, cam.proj);
-    gl.uniformMatrix4fv(u.uView, false, cam.view);
-    gl.uniform3f(u.uRight, cam.view[0], cam.view[4], cam.view[8]);
-    gl.uniform3f(u.uUp, cam.view[1], cam.view[5], cam.view[9]);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.depthMask(false);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuf);
-    gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.glowIdx);
-    for (const g of list) {
-      gl.uniform3fv(u.uCenter, g.pos);
-      gl.uniform3fv(u.uColor, g.color);
-      gl.uniform1f(u.uSize, g.size);
-      gl.uniform1f(u.uIntensity, g.intensity);
-      gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
-    }
-    gl.disableVertexAttribArray(3);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
   }
 }

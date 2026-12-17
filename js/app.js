@@ -1,7 +1,7 @@
 /* ---------- 3) لوحة التحكم: الإحصائيات، خريطة الأماكن، البوابات، السجل ---------- */
 const UI = (function () {
   const $ = (id) => document.getElementById(id);
-  const cache = {}, chipEls = {}, chipClass = {}, segBtns = {}, segMode = {};
+  const cache = {}, chipEls = {}, chipClass = {};
   let sim = null, camera = null, toastTimer = 0;
   function set(id, key, v, apply) {
     const k = id + '|' + key;
@@ -48,21 +48,8 @@ const UI = (function () {
       (slot.index < perRow ? rowA : rowB).appendChild(b);
       chipEls[slot.id] = b;
     }
-    $('btn-add').addEventListener('click', () => sim.addCar());
-    $('btn-exit-one').addEventListener('click', () => sim.removeRandomCar());
+    $('btn-add-all').addEventListener('click', () => sim.seedDemo(sim.freeSlots().length));
     $('btn-exit-all').addEventListener('click', () => sim.exitAll());
-    $('btn-reset').addEventListener('click', () => sim.reset(5));
-    const auto = $('auto-traffic');
-    auto.addEventListener('change', () => {
-      sim.autoTraffic = auto.checked;
-      if (sim.autoTraffic) sim.autoTimer = 1.2;
-      sim.emit('info', 'الحركة التلقائية: ' + (sim.autoTraffic ? 'تشغيل' : 'إيقاف'));
-    });
-    document.querySelectorAll('.seg').forEach((seg) => {
-      const key = seg.dataset.gate;
-      segBtns[key] = Array.from(seg.querySelectorAll('button'));
-      segBtns[key].forEach((b) => b.addEventListener('click', () => sim.setGateMode(key, b.dataset.mode)));
-    });
     const cams = $('cam-btns');
     if (cams) cams.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       camera.preset(b.dataset.cam); setCamActive(b.dataset.cam);
@@ -73,8 +60,6 @@ const UI = (function () {
     const st = sim.stats();
     setText('kpi-free', st.free); setText('kpi-res', st.reserved);
     setText('kpi-occ', st.occupied); setText('kpi-in', st.inside);
-    const pct = Math.round(st.pct * 100);
-    setText('occ-pct', pct + '%'); setWidth('occ-bar', pct + '%');
     setText('ch-queue', st.queued); setText('ch-in', st.entered); setText('ch-out', st.exited);
     setText('hud-free', st.free); setText('hud-occ', st.occupied); setText('hud-res', st.reserved);
 
@@ -87,16 +72,13 @@ const UI = (function () {
       if (chipEls[slot.id].title !== t) chipEls[slot.id].title = t;
     }
 
-    // البوابات
+    // البوابات (تلقائية دائمًا)
     for (const key of ['entry', 'exit']) {
       const g = sim.gates[key], status = sim.gateStatus(g);
-      let label, cls;
-      if (status === 'open') { label = g.mode === 'closed' ? 'مفتوحة (أمان)' : 'مفتوحة'; cls = g.mode === 'closed' ? 'moving' : 'open'; }
-      else if (status === 'closed') { label = g.mode === 'closed' ? 'مقفولة يدويًا' : 'مغلقة'; cls = 'closed'; }
-      else { label = status === 'opening' ? 'جاري الفتح…' : 'جاري القفل…'; cls = 'moving'; }
+      const label = status === 'open' ? 'مفتوحة' : status === 'closed' ? 'مغلقة' : status === 'opening' ? 'جاري الفتح…' : 'جاري القفل…';
+      const cls = status === 'open' ? 'open' : status === 'closed' ? 'closed' : 'moving';
       setText('st-' + key, label); setClass('st-' + key, 'gate-status ' + cls);
       setWidth('gf-' + key, Math.round(g.openness * 100) + '%');
-      if (segBtns[key] && segMode[key] !== g.mode) { segMode[key] = g.mode; segBtns[key].forEach((b) => b.classList.toggle('on', b.dataset.mode === g.mode)); }
     }
   }
   return { init, update, onEvent, toast, onSlotClick, setCamActive, clearCamActive };
@@ -136,7 +118,7 @@ const UI = (function () {
     const t = (0.04 - a[1]) / dy;
     if (t < 0) return null;
     const px = a[0] + (b[0] - a[0]) * t, pz = a[2] + (b[2] - a[2]) * t;
-    if (Math.abs(px) > 20 || Math.abs(pz) > 13) return null;
+    if (Math.abs(px) > 17 || Math.abs(pz) > 13) return null;
     const hw = CONFIG.SLOT_W / 2 + 0.25, hd = CONFIG.SLOT_D / 2 + 0.25;
     for (const s of sim.slots) {
       if (Math.abs(px - s.x) <= hw && Math.abs(pz - s.z) <= hd) return s;
@@ -219,9 +201,8 @@ const UI = (function () {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTooltip(); });
 
   /* ===== أدوات تجربة اختيارية عبر رابط الصفحة (لا تؤثر على التشغيل العادي) =====
-     ?cam=overview|top|inside|entry|exit · ?fresh=1 · ?auto=1 · ?add=3 · ?exitAt=120
-     ?click=A1,B2&clickAt=.. · ?gate=entry:closed · ?gate2=exit:open:20 · ?fill=10
-     ?sim=30 · ?cy=..&cp=..&cd=..&ctx=..&cty=..&ctz=.. */
+     ?cam=overview|top|inside · ?fresh=1 · ?add=3 · ?exitAt=120
+     ?click=A1,B2&clickAt=.. · ?fill=10 · ?sim=30 · ?cy=..&cp=..&cd=..&ctx=..&cty=..&ctz=.. */
   (function devHooks() {
     const q = new URLSearchParams(location.search), num = (k) => parseFloat(q.get(k)), get = (k) => q.get(k);
     if (get('fresh') === '1') { sim.reset(false); }
@@ -233,12 +214,9 @@ const UI = (function () {
     }
     camera.snap();
     const events = [], at = (t, fn) => events.push({ t, fn });
-    if (get('auto') === '1') { const cb = document.getElementById('auto-traffic'); cb.checked = true; cb.dispatchEvent(new Event('change')); }
     for (let i = 0, n = parseInt(get('add') || '0', 10); i < n; i++) at(0.02 + 0.45 * i, () => sim.addCar());
     if (get('exitAt')) at(num('exitAt'), () => sim.exitAll());
     if (get('click')) get('click').split(',').forEach((id, i) => at((num('clickAt') || 0.1) + i * 0.12, () => UI.onSlotClick(id.trim())));
-    const gate = (v, t) => { const p = (v || '').split(':'); if (p.length === (t ? 3 : 2)) at(t ? parseFloat(p[2]) || 0 : 0, () => sim.setGateMode(p[0], p[1])); };
-    gate(get('gate'), false); gate(get('gate2'), true);
     const fill = parseInt(get('fill') || '0', 10), span = parseFloat(get('sim') || '0');
     if (get('sim') && span > 0) {
       let filled = 0, nextFill = 0.15;

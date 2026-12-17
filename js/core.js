@@ -4,25 +4,25 @@
 
 /* ---------- 1) إعدادات الجراج والمحاكاة ---------- */
 const CONFIG = {
-  // الأماكن: صفان × 4 أماكن = 8 أماكن
+  // الأماكن: صفان × 3 أماكن = 6 أماكن
   SLOT_W: 4.6, SLOT_D: 5.8, SLOT_CENTER_Z: 7.1,
-  ROW_XS: [-10.8, -3.6, 3.6, 10.8],
+  ROW_XS: [-7.2, 0, 7.2],
 
   // المبنى والبوابات
-  GARAGE_HALF_X: 18, GARAGE_HALF_Z: 11, WALL_H: 4.6,
+  GARAGE_HALF_X: 15, GARAGE_HALF_Z: 11, WALL_H: 4.6,
   GATE_HALF_W: 2.3, GATE_H: 3.3,
 
   // السيارة
   CAR_HALF_L: 2.2, CAR_HALF_W: 0.975,
 
   // الطابور خارج البوابة ونقاط التوقف/العبور
-  QUEUE_FRONT_X: -24, QUEUE_SPACING: 6.4, QUEUE_MAX: 3, QUEUE_SPAWN_OFFSET: 3.0,
-  ENTRY_STOP_X: -21.7, EXIT_STOP_X: 14.5,
-  ENTRY_CLEAR_X: -15.3, EXIT_CLEAR_X: 21.5, EXIT_GONE_X: 46,
+  QUEUE_FRONT_X: -21, QUEUE_SPACING: 6.4, QUEUE_MAX: 3, QUEUE_SPAWN_OFFSET: 3.0,
+  ENTRY_STOP_X: -18.7, EXIT_STOP_X: 11.5,
+  ENTRY_CLEAR_X: -12.3, EXIT_CLEAR_X: 18.5, EXIT_GONE_X: 43,
   TURN: 2.5,
 
   // حدود الرسم
-  MAX_LIGHTS: 4, MAX_CARS_SHADOW: 16,
+  MAX_LIGHTS: 4,
 
   // ألوان السيارات (sRGB)
   CAR_COLORS: [
@@ -70,6 +70,11 @@ const M = (function () {
   function rotationY(a) {
     const m = I(), c = Math.cos(a), s = Math.sin(a);
     m[0] = c; m[2] = -s; m[8] = s; m[10] = c;
+    return m;
+  }
+  function rotationZ(a) {
+    const m = I(), c = Math.cos(a), s = Math.sin(a);
+    m[0] = c; m[1] = s; m[4] = -s; m[5] = c;
     return m;
   }
   function perspective(fovy, aspect, near, far) {
@@ -278,8 +283,7 @@ const SHADERS = (function () {
     '  gl_FragColor = vec4(applyAtmosphere(col, length(uCamPos - vWorldPos)), 1.0);\n}',
   ].join('\n');
 
-  /* 2) الأرضية: قوام + ظلال ناعمة تحت السيارات (SDF) */
-  const MAXCS = CONFIG.MAX_CARS_SHADOW;
+  /* 2) الأرضية: قوام + إضاءة */
   const floorVS = [
     'attribute vec3 aPos;\nattribute vec2 aUV;\nuniform mat4 uProj;\nuniform mat4 uView;\nvarying vec3 vWorldPos;\nvarying vec2 vUV;',
     'void main() {\n  vWorldPos = aPos;\n  vUV = aUV;\n  gl_Position = uProj * uView * vec4(aPos, 1.0);\n}',
@@ -288,22 +292,16 @@ const SHADERS = (function () {
     'precision highp float;',
     LIGHT_UNIFORMS,
     'uniform sampler2D uTex;\nuniform float uUseTex;\nuniform vec3 uTint;',
-    'uniform vec4 uCarA[' + MAXCS + '];',
-    'uniform vec4 uCarB[' + MAXCS + '];',
-    'uniform int uCarCount;\nvarying vec3 vWorldPos;\nvarying vec2 vUV;',
+    'varying vec3 vWorldPos;\nvarying vec2 vUV;',
     LIGHT_FUNCS,
-    'float sdRoundBox(vec2 p, vec2 b, float r) {\n  vec2 q = abs(p) - b + r;\n  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n}',
     'void main() {\n  vec3 N = vec3(0.0, 1.0, 0.0);\n  vec3 V = normalize(uCamPos - vWorldPos);\n  vec3 albedo;\n  if (uUseTex > 0.5) {',
     '    albedo = pow(texture2D(uTex, vUV).rgb, vec3(2.2));\n  } else {\n    vec2 q = vWorldPos.xz;',
     '    float n = fract(sin(dot(floor(q * 3.7), vec2(12.9898, 78.233))) * 43758.5453);',
     '    float n2 = fract(sin(dot(floor(q * 0.6), vec2(39.346, 11.135))) * 24634.6345);\n    float g = 0.030 + 0.012 * n + 0.018 * n2;',
-    '    albedo = pow(vec3(g * 0.95, g * 1.0, g * 1.12) + uTint * 0.02, vec3(2.2));\n  }\n  float shadow = 0.0;',
-    '  for (int i = 0; i < ' + MAXCS + '; i++) {',
-    '    if (i >= uCarCount) break;\n    vec2 rel = vWorldPos.xz - uCarA[i].xy;\n    float c = uCarB[i].x;\n    float s = uCarB[i].y;',
-    '    vec2 local = vec2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);\n    float sd = sdRoundBox(local, uCarA[i].zw, 0.55);',
-    '    shadow = max(shadow, (1.0 - smoothstep(-0.55, 1.05, sd)) * uCarB[i].z);\n  }\n  vec3 amb = uAmbientSky * albedo;',
+    '    albedo = pow(vec3(g * 0.95, g * 1.0, g * 1.12) + uTint * 0.02, vec3(2.2));\n  }',
+    '  vec3 amb = uAmbientSky * albedo;',
     '  vec3 sun = uSunColor * albedo * max(dot(N, uSunDir), 0.0);\n  vec3 pts = pointLights(vWorldPos, N, V, albedo, vec3(0.0), 16.0, 0.0);',
-    '  vec3 col = amb + sun + pts;\n  col *= (1.0 - 0.68 * clamp(shadow, 0.0, 1.0));',
+    '  vec3 col = amb + sun + pts;',
     '  gl_FragColor = vec4(applyAtmosphere(col, length(uCamPos - vWorldPos)), 1.0);\n}',
   ].join('\n');
 
@@ -324,15 +322,5 @@ const SHADERS = (function () {
     '  vec3 col = uColor * (1.0 + 0.45 * line + 0.55 * uHover);\n  gl_FragColor = vec4(col, alpha);\n}',
   ].join('\n');
 
-  /* 4) هالة مضيئة (Billboard + جمع إضافي) */
-  const glowVS = [
-    'attribute vec2 aCorner;\nuniform mat4 uProj;\nuniform mat4 uView;\nuniform vec3 uCenter;\nuniform vec3 uRight;\nuniform vec3 uUp;',
-    'uniform float uSize;\nvarying vec2 vP;\nvoid main() {\n  vP = aCorner;\n  vec3 wp = uCenter + (uRight * aCorner.x + uUp * aCorner.y) * uSize;',
-    '  gl_Position = uProj * uView * vec4(wp, 1.0);\n}',
-  ].join('\n');
-  const glowFS = [
-    'precision mediump float;\nuniform vec3 uColor;\nuniform float uIntensity;\nvarying vec2 vP;\nvoid main() {\n  float r = length(vP);',
-    '  float a = exp(-r * r * 5.0) * (1.0 - smoothstep(0.75, 1.0, r));\n  gl_FragColor = vec4(uColor * a * uIntensity, 1.0);\n}',
-  ].join('\n');
-  return { litVS, litFS, floorVS, floorFS, slotVS, slotFS, glowVS, glowFS };
+  return { litVS, litFS, floorVS, floorFS, slotVS, slotFS };
 })();
